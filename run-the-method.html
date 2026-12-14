@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kagamaya · Run the numerical verifier</title><style>
+:root{color-scheme:light dark}body{font:17px/1.55 system-ui,sans-serif;margin:0}main{max-width:760px;margin:auto;padding:32px 20px 64px}h1,h2{line-height:1.15}h1{font-size:clamp(2rem,6vw,3.2rem)}pre{overflow:auto;border:1px solid #8888;border-radius:8px;padding:16px}a{color:inherit;text-underline-offset:4px}.button{display:inline-block;padding:8px 14px;border:1px solid;border-radius:6px;font-weight:600}aside{border-inline-start:3px solid #888;padding-inline-start:14px}summary{cursor:pointer}
+</style></head><body><main><nav><a href="./">← Back to demo</a> · <a href="https://arxiv.org/abs/2611.01334">Read the paper</a></nav><h1>Kagamaya · Run the numerical verifier</h1><p>Run the paper’s numerical verifier on one trajectory, from evidence construction to verdict and policy selection. No language model or dataset download is needed for the CPU example.</p><ol><li>Build evidence views from one trajectory.</li><li>Fit candidate equation terms and score each verdict.</li><li>Run the published selectors and compare correct, wrong, or abstained outcomes.</li></ol><h2>Run locally</h2><p><a class="button" href="run_pipeline.py" download>Download run_pipeline.py</a></p><pre><code>python3 -m pip install 'numpy&gt;=2,&lt;3'
+git clone https://github.com/oroikono/kagamaya.git
+git -C kagamaya checkout d5d972c7796d5a6fbdeb0311c504550af6ab60af
+OPENBLAS_NUM_THREADS=1 python3 run_pipeline.py kagamaya</code></pre><p>To refit the archived case, install <code>h5py</code>, obtain the original <a href='https://doi.org/10.18419/darus-2986'>PDEBench data</a> (<code>2D_diff-react_NA_NA.h5</code>, 13.24 GB), and append <code>--data /path/to/2D_diff-react_NA_NA.h5</code>. This raw-data rerun was not verified.</p><h2>What to expect</h2><p>In the CPU test, the 25-frame, two-mode view recovered the known v-equation terms; the 25-frame, five-mode view abstained.</p><aside>This is a manufactured software check, not the paper’s archived failure. The archived decision replay is on the project page.</aside><p><a href="https://github.com/oroikono/kagamaya/tree/d5d972c7796d5a6fbdeb0311c504550af6ab60af">Inspect the pinned Kagamaya source</a></p><details><summary>Read the runnable code</summary><pre><code>"""Run the pinned Kagamaya numerical verifier on one trajectory; no model calls."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+PIN = "d5d972c7796d5a6fbdeb0311c504550af6ab60af"
+SUBDIR = "experiments/agentic_frontier/wp1_wp4_operator_agent/transfer_recovery_campaign_v1_20260827"
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("repo", type=Path, help="Path to Kagamaya at the documented commit")
+    parser.add_argument("--data", type=Path, help="Optional original PDEBench HDF5; omitting runs the manufactured v example")
+    args = parser.parse_args()
+    repo = args.repo.resolve()
+    head = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    if head != PIN:
+        parser.error(f"expected Kagamaya commit {PIN}, found {head}")
+    sys.path.insert(0, str(repo / SUBDIR))
+    import numpy as np
+    from pdebench_diffreact_v5_20260828 import contract, evidence, pipeline, policies
+
+    if args.data:
+        import h5py
+        pipeline.validate_source(args.data)
+        source, target = 40, "u"
+        with h5py.File(args.data, "r") as handle:
+            data, x, y, times = pipeline.read_source(handle, source)
+        print("Original PDEBench, archived case PDB-C-0040-full_u-0")
+    else:
+        source, target = 0, "v"
+        x = y = pipeline.publisher_axis()
+        times = np.linspace(0, 1, 101)
+        u = np.zeros((101, 128, 128), dtype=np.float64)
+        v = np.zeros_like(u)
+        # Each spatial cosine is a Neumann Laplacian eigenmode. Construct u
+        # analytically so v_t = Dv*lap(v) + u - v. No claim about the u equation.
+        for kx, ky, lam, amplitude in ((0, 0, -.37, .25), (1, 0, -.71, .37),
+                                     (0, 2, -.19, -.23), (2, 1, -.56, .17)):
+            bx = np.cos(kx * np.pi * (x + 1) / 2)
+            by = np.cos(ky * np.pi * (y + 1) / 2)
+            eig = -(np.pi / 2)**2 * (kx*kx + ky*ky)
+            component = amplitude * np.exp(lam * times[:, None, None]) * bx[None, :, None] * by[None, None, :]
+            v += component
+            u += (lam - contract.DV * eig + 1) * component
+        data = np.stack((u, v), axis=-1)
+        print("Manufactured two-field trajectory, target v only; not the archived case")
+    bundle = evidence.project(source_id=source, data=data, x=x, y=y, times=times, noise_level=0)
+    thresholds = contract.Thresholds(**contract.SELECTED_THRESHOLDS)
+    rows = []
+    for n in contract.TEMPORAL_SAMPLES:
+        for m in contract.TEST_MODE_COUNTS:
+            view = evidence.build_from_projection(source_id=source, bundle=bundle,
+                target_name=target, allowed_atoms=contract.ATOMS[target], temporal_samples=n,
+                test_modes=m, noise_level=0)
+            diagnostics = pipeline.fit(view)
+            status, support = pipeline.terminal(diagnostics, thresholds)
+            score = policies.public_objective(diagnostics, status, view.cost, thresholds)
+            rows.append(dict(view_id=view.view_id, status=status, support=list(support),
+                             temporal_samples=n, test_modes=m, public_objective=score, cost=view.cost))
+            if n == 25 and m in (2, 5):
+                print(f"{view.view_id}, X={view.design.shape}, y={view.target.shape}, "
+                      f"residual={diagnostics.residual:.9f}, score={score:.9f}, "
+                      f"{status}, {list(support)}, evidence SHA-256={view.digest}")
+    for decision in policies.evaluate_all(rows):
+        if decision["status"] == "INCONCLUSIVE":
+            outcome = "abstained"
+        elif pipeline.correct(decision["status"], tuple(decision["support"]), "full_"+target):
+            outcome = "correct"
+        else:
+            outcome = "wrong"
+        print(f"{decision['policy']}: {decision['selected_view_id']} "
+              f"{decision['status']} {decision['support']}, {outcome}")
+
+if __name__ == "__main__":
+    main()
+</code></pre></details></main></body></html>
+
