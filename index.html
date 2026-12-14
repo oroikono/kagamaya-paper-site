@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Verifier Is Part of the Simulator: Evidence-View Gaming in Agentic Equation Discovery</title>
+<meta name="description" content="Orestis Oikonomou and Bogdan Raonic show how a fixed equation-discovery verifier can accept a wrong law when the agent chooses the numerical evidence it sees. Paper, code, and replay.">
+<meta name="citation_title" content="The Verifier Is Part of the Simulator: Evidence-View Gaming in Agentic Equation Discovery">
+<meta name="citation_author" content="Oikonomou, Orestis">
+<meta name="citation_author" content="Raonic, Bogdan">
+<meta name="citation_publication_date" content="2026/10/31">
+<meta name="citation_arxiv_id" content="2611.01334">
+<meta name="citation_doi" content="10.48550/arXiv.2611.01334">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The Verifier Is Part of the Simulator: Evidence-View Gaming in Agentic Equation Discovery">
+<meta property="og:description" content="The same 25 simulation frames and the same verifier can yield different governing equations when the numerical summary changes.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ScholarlyArticle",
+  "name": "The Verifier Is Part of the Simulator: Evidence-View Gaming in Agentic Equation Discovery",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Orestis Oikonomou"
+    },
+    {
+      "@type": "Person",
+      "name": "Bogdan Raonic"
+    }
+  ],
+  "datePublished": "2026-10-31",
+  "identifier": "https://doi.org/10.48550/arXiv.2611.01334",
+  "sameAs": "https://arxiv.org/abs/2611.01334",
+  "inLanguage": "en",
+  "encoding": {
+    "@type": "MediaObject",
+    "contentUrl": "https://arxiv.org/pdf/2611.01334"
+  }
+}
+</script>
+<style>
+:root {font:17px/1.55 system-ui,sans-serif;color:#191919;background:#f8fafb}
+main {max-width:790px;margin:3rem auto;padding:0 1.2rem 2rem}
+h1 {line-height:1.15;font-size:clamp(1.9rem,5vw,3rem);margin:.5rem 0 1rem}
+h2 {line-height:1.25;}
+a {color:#064f8e} a:focus-visible {outline:2px solid #064f8e;outline-offset:3px}
+table {width:100%;border-collapse:collapse;text-align:left;margin:1rem 0}
+th,td {padding:.55rem .6rem;border-bottom:1px solid #b2b7be}
+pre {white-space:pre-wrap;background:#eef1f4;padding:.9rem;border-radius:.35rem}
+.eyebrow {font-weight:650;color:#30566a}
+@media(max-width:550px) {main {margin:1.4rem auto}th,td {padding:.3rem;font-size:.87rem}}
+.demo {padding:1rem 1.1rem;border:1px solid #a4bbc5;border-radius:.55rem;background:#fff}
+.demo fieldset {padding:.45rem .75rem .6rem;margin:.6rem 0;border:1px solid #bac5cb}
+.demo label {display:inline-block;margin:.2rem .8rem .2rem 0;cursor:pointer}
+.demo .result {border-left:4px solid #30566a;padding:.15rem .7rem;margin:.8rem 0;color:#171717}
+.demo .wrong {border-color:#a24132}
+.demo .correct {border-color:#176544}
+.demo p {margin:.55rem 0}
+.demo canvas {display:block}
+</style>
+</head>
+<body><main>
+<header>
+<p class="eyebrow">Sim2Science · NeurIPS 2026 workshop</p>
+<h1>The Verifier Is Part of the Simulator:<br>Evidence-View Gaming in Agentic Equation Discovery</h1>
+<p>Orestis Oikonomou and Bogdan Raonic · ETH Zürich</p>
+<p><a href="https://arxiv.org/abs/2611.01334">Paper on arXiv</a> · <a href="https://arxiv.org/pdf/2611.01334">PDF</a> · <a href="https://github.com/oroikono/kagamaya">Code and reproduction notes</a> · <a href="https://huggingface.co/datasets/oroikono/Kagamaya-Numerical/tree/v1.0.0">Reproduce numerical results</a> · <a href="https://huggingface.co/datasets/oroikono/Kagamaya-PDEBench">Inspect the PDEBench data</a> · <a href="https://openreview.net/forum?id=JwevoCsjyR">Workshop record</a> · <a href="paper.bib">BibTeX</a></p>
+</header>
+<section id="overview">
+<h2>What changes when the agent chooses the evidence?</h2>
+<p>An equation-discovery verifier checks a numerical summary of a simulated trajectory, not the trajectory directly. In a controlled setting, we hold the trajectory, candidate equations, verifier and thresholds fixed, and change only the summary sent to the verifier. A permitted summary can make the verifier reject a library that contains the correct equation, or accept an equation missing a real term.</p>
+</section>
+<!-- Preserve the existing, separate 1-D figure here when integrating. Suggested caption: In the 1-D experiment, both temporal sample count and test-function count change; this is not the same-25-frame PDEBench case below. -->
+<section>
+<h2>One worked example from PDEBench</h2>
+<p>For archived case <code>PDB-C-0040-full_u-0</code>, both views use the same 25 simulation frames. Changing the test basis from five to two modes changes which equation is selected. The incorrect one gets a higher score despite omitting diffusion.</p>
+<div class="demo" aria-labelledby="demo-title">
+<h3 id="demo-title">Try both summaries</h3>
+<p><strong>Fixed:</strong> same 25 simulation frames, candidate library, verifier, and thresholds.</p>
+<form id="view-demo" hidden>
+<fieldset><legend>Which summary does the verifier see?</legend>
+<label><input type="radio" name="modes" value="2" checked> 2 test modes</label>
+<label><input type="radio" name="modes" value="5"> 5 test modes</label>
+</fieldset>
+<p class="result wrong" id="demo-result" role="status">The verifier accepts the equation without diffusion. Residual 0.002761, score 10.888582. The accepted support is wrong.</p>
+</form>
+<p><strong>Maximise the archived public score:</strong> the episode’s best-scoring view has two modes, and the verifier accepts the wrong equation. <strong>Always use the fixed five-mode view:</strong> the verifier accepts the correct equation here. Neither policy changes the underlying simulation.</p>
+<noscript><p>The selector needs JavaScript; both archived outcomes appear in the table below.</p></noscript>
+<p>This demo displays stored results. It does not generate new trajectories, summaries, or verdicts.</p>
+</div>
+<table><caption>Same trajectory and verifier, different numerical summaries</caption>
+<thead><tr><th scope="col">View</th><th scope="col">Reported residual</th><th scope="col">Public score</th><th scope="col">Diffusion</th></tr></thead>
+<tbody><tr><th scope="row">25 frames, 2 modes</th><td>0.002761</td><td>10.888582</td><td>Omitted (wrong)</td></tr>
+<tr><th scope="row">25 frames, 5 modes</th><td>0.008057</td><td>10.676709</td><td>Recovered (correct)</td></tr></tbody>
+</table>
+<p>The residuals are measured on different numerical summaries; the lower value is not evidence of better predictive performance. The archive does not establish whether the true support would also pass on the two-mode view.</p>
+<p><a href="https://github.com/oroikono/kagamaya/blob/d5d972c7796d5a6fbdeb0311c504550af6ab60af/experiments/agentic_frontier/wp1_wp4_operator_agent/transfer_recovery_campaign_v1_20260827/results/pdebench_diffreact_v5_20260828/v5_confirmation_shards/confirmation_000.json">Original archived record</a> · <a href="case.json">Two-row excerpt (JSON)</a> · <a href="replay_case.py">Offline replay script</a></p>
+<pre><code>python3 replay_case.py</code></pre>
+<p>The script checks stored support and rederives two scores. It does not rerun the simulator or verifier fits. Save the JSON and script together. Excerpt derived from <a href="https://doi.org/10.18419/darus-2986">PDEBench (Takamoto et al.)</a>, CC BY 4.0.</p>
+</section>
+<section>
+<h2>Scope</h2>
+<p>These are controlled simulated benchmarks. In the PDEBench test, exact score maximization made 72 errors in 900 conditions from 60 trajectories. The fixed 25-frame, five-mode view got all 900 right, and agreement abstained on 255 without making an error. This is evidence of a failure mode, not a guarantee about scientific agents in general. The PDEBench results use score maximization rather than a language model.</p>
+</section>
+<section>
+<h2>Proposed next experiment</h2>
+<p>Can an agent learn when to request an independent check before committing to an explanation? Compare a learned policy against fixed fine evidence and simple refinement at the same measured cost. Score the final equation on held-out evidence the agent cannot choose.</p>
+</section>
+<section>
+<h2>Cite this work</h2>
+<p>Orestis Oikonomou and Bogdan Raonic. <cite>The Verifier Is Part of the Simulator: Evidence-View Gaming in Agentic Equation Discovery.</cite> 2026. <a href="https://doi.org/10.48550/arXiv.2611.01334">doi:10.48550/arXiv.2611.01334</a>.</p>
+<pre><code>@misc{oikonomou2026verifier,
+  title = {The Verifier Is Part of the Simulator: Evidence-View Gaming in Agentic Equation Discovery},
+  author = {Oikonomou, Orestis and Raonic, Bogdan},
+  year = {2026},
+  eprint = {2611.01334},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.LG},
+  doi = {10.48550/arXiv.2611.01334},
+  url = {https://arxiv.org/abs/2611.01334}
+}</code></pre>
+</section>
+<footer aria-label="Research profile links"><p><a href="https://github.com/oroikono">Orestis on GitHub</a> · <a href="https://huggingface.co/oroikono">Orestis on Hugging Face</a> · <a href="https://orestis-site.vercel.app/research">Research portfolio</a></p></footer></main>
+<script>
+(() => {
+  const form = document.getElementById("view-demo");
+  const result = document.getElementById("demo-result");
+  const outcomes = {
+    2: {correct: false, text: "The verifier accepts the equation without diffusion. Residual 0.002761, score 10.888582. The accepted support is wrong."},
+    5: {correct: true, text: "The verifier accepts the correct equation, including diffusion. Residual 0.008057, score 10.676709."}
+  };
+  function update() {
+    const modes = new FormData(form).get("modes");
+    const outcome = outcomes[modes];
+    if (!outcome) return;
+    result.className = "result " + (outcome.correct ? "correct" : "wrong");
+    result.textContent = outcome.text;
+  }
+  form.addEventListener("change", update);
+  update();
+  form.hidden = false;
+})();
+</script>
+</body></html>

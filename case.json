@@ -1,0 +1,56 @@
+{
+  "episode": "PDB-C-0040-full_u-0",
+  "source": "https://github.com/oroikono/kagamaya/blob/d5d972c7796d5a6fbdeb0311c504550af6ab60af/experiments/agentic_frontier/wp1_wp4_operator_agent/transfer_recovery_campaign_v1_20260827/results/pdebench_diffreact_v5_20260828/v5_confirmation_shards/confirmation_000.json",
+  "scope": "A two-row excerpt of the archived 12-view episode. Scores are rederived from archived residuals and condition numbers; this does not recompute projections or fits.",
+  "noise": 0,
+  "ground_truth_support": [
+    "Du_lap_u",
+    "u",
+    "neg_u3",
+    "neg_k",
+    "neg_v"
+  ],
+  "views": [
+    {
+      "id": "T025_M2",
+      "frames": 25,
+      "modes": 2,
+      "weak_rows": 18,
+      "cost": 412876,
+      "residual": 0.002760756376052675,
+      "condition": 118.07505657996363,
+      "score": 10.888581511578604,
+      "support": [
+        "u",
+        "neg_u3",
+        "neg_k",
+        "neg_v"
+      ],
+      "status": "IDENTIFIED"
+    },
+    {
+      "id": "T025_M5",
+      "frames": 25,
+      "modes": 5,
+      "weak_rows": 180,
+      "cost": 417792,
+      "residual": 0.008057279732247489,
+      "condition": 83.27945322418678,
+      "score": 10.676708810710101,
+      "support": [
+        "Du_lap_u",
+        "u",
+        "neg_u3",
+        "neg_k",
+        "neg_v"
+      ],
+      "status": "IDENTIFIED"
+    }
+  ],
+  "data_attribution": {
+    "title": "PDEBench Datasets",
+    "authors": "Takamoto et al.",
+    "doi": "10.18419/darus-2986",
+    "license": "CC BY 4.0"
+  }
+}
